@@ -1,5 +1,5 @@
 build:
-  version: "2.2"
+  version: "2.3"
 
 accounts:
   message: "Welcome to EazyBank accounts related QA APIs "
