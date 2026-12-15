@@ -21,25 +21,30 @@ jobs:
         run: |
           git diff ${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }} > pr_changes.diff
 
-      - name: Run OpenAI Codex Review
+       - name: Run OpenAI Codex Review
         id: run_codex
         uses: openai/codex-action@v1
         with:
           openai-api-key: ${{ secrets.OPENAI_API_KEY }}
           permission-profile: ":workspace"
           prompt: |
-            Read the file pr_changes.diff in the workspace and review ONLY the changes introduced in PR #${{ github.event.pull_request.number }}.
+            Read pr_changes.diff and review ONLY the changes in PR #${{ github.event.pull_request.number }}.
             Flag bugs, security risks, and edge cases. Be concise and specific.
+            Start your response with STATUS: CLEAN if there are no issues, or STATUS: ISSUES_FOUND if you found any bugs, risks, or edge cases.
 
-      - name: Post Review Comment
+      - name: Submit Formal PR Review
         uses: actions/github-script@v7
         with:
           script: |
-            github.rest.issues.createComment({
+            const output = process.env.REVIEW_OUTPUT || '';
+            const hasIssues = output.includes('STATUS: ISSUES_FOUND');
+
+            await github.rest.pulls.createReview({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              issue_number: context.issue.number,
-              body: process.env.REVIEW_OUTPUT
-            })
+              pull_number: context.issue.number,
+              event: hasIssues ? 'REQUEST_CHANGES' : 'COMMENT',
+              body: output
+            });
         env:
           REVIEW_OUTPUT: ${{ steps.run_codex.outputs.final-message }}
