@@ -5,7 +5,7 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
+  pull-requests: write
 
 jobs:
   codex_review:
@@ -14,8 +14,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: refs/pull/${{ github.event.pull_request.number }}/merge
-          persist-credentials: false
           fetch-depth: 0
+          persist-credentials: false
+
+      - name: Generate PR Diff
+        run: |
+          git diff ${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }} > pr_changes.diff
 
       - name: Run OpenAI Codex Review
         id: run_codex
@@ -24,8 +28,7 @@ jobs:
           openai-api-key: ${{ secrets.OPENAI_API_KEY }}
           permission-profile: ":workspace"
           prompt: |
-            Review ONLY the changes introduced in PR #${{ github.event.pull_request.number }}.
-            Check git diff ${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}
+            Read the file pr_changes.diff in the workspace and review ONLY the changes introduced in PR #${{ github.event.pull_request.number }}.
             Flag bugs, security risks, and edge cases. Be concise and specific.
 
       - name: Post Review Comment
