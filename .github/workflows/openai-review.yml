@@ -5,7 +5,7 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
+  pull-requests: read
 
 jobs:
   codex_review:
@@ -15,6 +15,7 @@ jobs:
         with:
           ref: refs/pull/${{ github.event.pull_request.number }}/merge
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Run OpenAI Codex Review
         id: run_codex
